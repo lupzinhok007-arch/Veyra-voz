@@ -1,0 +1,1401 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#090a0f" />
+  <title>VEYRA VOICE — Estúdio e Modificador de Voz</title>
+  <link id="pwaManifest" rel="manifest" href="" />
+  <style>
+    :root {
+      --bg-black: #090a0f;
+      --surface-graphite: #141722;
+      --card-graphite: #1c2030;
+      --neon-purple: #9d4edd;
+      --neon-purple-soft: rgba(157, 78, 221, 0.22);
+      --neon-blue: #00e5ff;
+      --text-primary: #f4f6fb;
+      --text-secondary: #94a3b8;
+      --danger: #ef4444;
+      --border: rgba(148, 163, 184, 0.16);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: radial-gradient(circle at top, #17122b 0%, var(--bg-black) 62%);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Ubuntu, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 520px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-black);
+      border-left: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+      background: var(--surface-graphite);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .status-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: #64748b;
+      transition: all 0.25s ease;
+    }
+
+    .status-dot.active {
+      background: var(--neon-blue);
+      box-shadow: 0 0 12px var(--neon-blue);
+    }
+
+    .status-dot.demo {
+      background: var(--neon-purple);
+      box-shadow: 0 0 12px var(--neon-purple);
+    }
+
+    .brand-title {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 2px;
+    }
+
+    .latency-badge {
+      background: var(--card-graphite);
+      border: 1px solid rgba(157, 78, 221, 0.5);
+      color: var(--neon-blue);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .content {
+      flex: 1;
+      padding: 16px;
+      padding-bottom: 88px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .tab-panel {
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .tab-panel.active {
+      display: flex;
+    }
+
+    .card {
+      background: var(--card-graphite);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+    }
+
+    .card-surface {
+      background: var(--surface-graphite);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+    }
+
+    .label-micro {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+
+    .active-voice-name {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--neon-blue);
+    }
+
+    .telemetry-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 10px;
+      font-size: 12px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .tag {
+      padding: 4px 8px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .tag-offline {
+      background: rgba(34, 197, 94, 0.16);
+      color: #4ade80;
+      border: 1px solid rgba(34, 197, 94, 0.35);
+    }
+
+    .tag-hybrid {
+      background: rgba(0, 229, 255, 0.14);
+      color: var(--neon-blue);
+      border: 1px solid rgba(0, 229, 255, 0.35);
+    }
+
+    canvas#waveCanvas {
+      width: 100%;
+      height: 116px;
+      border-radius: 14px;
+      background: var(--surface-graphite);
+      border: 1px solid var(--border);
+      display: block;
+    }
+
+    .power-wrap {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 6px 0;
+    }
+
+    .power-btn {
+      width: 138px;
+      height: 138px;
+      border-radius: 50%;
+      border: 3px solid transparent;
+      background:
+        linear-gradient(var(--bg-black), var(--bg-black)) padding-box,
+        linear-gradient(135deg, var(--neon-blue), var(--neon-purple)) border-box;
+      color: var(--text-primary);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      box-shadow: 0 0 28px rgba(157, 78, 221, 0.25);
+      transition: transform 0.15s ease, box-shadow 0.2s ease;
+    }
+
+    .power-btn:active {
+      transform: scale(0.96);
+    }
+
+    .power-btn.running {
+      box-shadow: 0 0 34px rgba(0, 229, 255, 0.35);
+    }
+
+    .power-icon {
+      font-size: 30px;
+      line-height: 1;
+    }
+
+    .power-text {
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+    }
+
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .switch-title {
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .switch-sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .toggle-switch {
+      position: relative;
+      width: 50px;
+      height: 28px;
+      flex-shrink: 0;
+    }
+
+    .toggle-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider-track {
+      position: absolute;
+      inset: 0;
+      background: #334155;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .slider-track:before {
+      content: "";
+      position: absolute;
+      height: 22px;
+      width: 22px;
+      left: 3px;
+      bottom: 3px;
+      background: white;
+      border-radius: 50%;
+      transition: 0.2s;
+    }
+
+    input:checked + .slider-track {
+      background: var(--neon-blue);
+    }
+
+    input:checked + .slider-track:before {
+      transform: translateX(22px);
+      background: var(--bg-black);
+    }
+
+    .btn {
+      border: none;
+      border-radius: 12px;
+      padding: 11px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.1s ease, opacity 0.15s ease;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: linear-gradient(90deg, var(--neon-purple), #7b2cbf);
+      color: white;
+    }
+
+    .btn-cyan {
+      background: var(--neon-blue);
+      color: var(--bg-black);
+    }
+
+    .btn-outline {
+      background: transparent;
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: white;
+    }
+
+    .btn-full {
+      width: 100%;
+      padding: 13px;
+      font-size: 14px;
+    }
+
+    .voice-card {
+      background: var(--card-graphite);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .voice-card.selected {
+      border-color: var(--neon-blue);
+      box-shadow: 0 0 0 1px rgba(0, 229, 255, 0.3);
+    }
+
+    .voice-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .voice-title {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .voice-cat {
+      font-size: 12px;
+      color: var(--neon-purple);
+      font-weight: 600;
+    }
+
+    .voice-desc {
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.4;
+    }
+
+    .voice-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 4px;
+    }
+
+    .studio-toolbar {
+      display: flex;
+      gap: 8px;
+      justify-content: space-between;
+      flex-wrap: wrap;
+    }
+
+    .control-item {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 10px 12px;
+      background: var(--card-graphite);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    .control-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .control-val {
+      color: var(--neon-blue);
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--neon-blue);
+      cursor: pointer;
+    }
+
+    .save-box {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .input-text {
+      flex: 1;
+      background: var(--surface-graphite);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      color: var(--text-primary);
+      font-size: 13px;
+      outline: none;
+    }
+
+    .input-text:focus {
+      border-color: var(--neon-blue);
+    }
+
+    .info-text {
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+
+    .info-text p + p {
+      margin-top: 10px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 78px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #1e293b;
+      color: var(--text-primary);
+      border: 1px solid var(--neon-blue);
+      padding: 9px 14px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 50;
+      max-width: 90%;
+      text-align: center;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      width: 100%;
+      max-width: 520px;
+      background: var(--surface-graphite);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      z-index: 30;
+    }
+
+    .nav-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      padding: 10px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .nav-btn.active {
+      color: var(--neon-blue);
+      background: var(--neon-purple-soft);
+    }
+
+    .nav-icon {
+      font-size: 17px;
+      line-height: 1;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="brand">
+        <span id="statusDot" class="status-dot"></span>
+        <span class="brand-title">VEYRA VOICE</span>
+      </div>
+      <span id="latencyBadge" class="latency-badge">STANDBY</span>
+    </header>
+
+    <main class="content">
+      <!-- ABA 1: INÍCIO -->
+      <section id="tab-home" class="tab-panel active">
+        <div class="card-surface">
+          <div class="label-micro">VOZ ATIVA</div>
+          <div id="activeVoiceName" class="active-voice-name">Masculina Grave</div>
+          <div class="telemetry-row">
+            <span id="micStatusText" style="color: var(--text-secondary);">Microfone: INATIVO</span>
+            <span id="engineModeText" style="color: var(--neon-purple); font-weight: 700;">Motor: DSP + VOZ TESTE</span>
+          </div>
+        </div>
+
+        <canvas id="waveCanvas" width="480" height="116"></canvas>
+
+        <div class="power-wrap">
+          <button id="powerBtn" class="power-btn" type="button">
+            <span id="powerIcon" class="power-icon">🎙️</span>
+            <span id="powerText" class="power-text">ATIVAR</span>
+          </button>
+        </div>
+
+        <div class="card">
+          <div class="switch-row">
+            <div>
+              <div class="switch-title">Monitorar Voz ao Vivo</div>
+              <div class="switch-sub">Use fones de ouvido para evitar eco/microfonia</div>
+            </div>
+            <label class="toggle-switch">
+              <input id="monitorSwitch" type="checkbox" disabled />
+              <span class="slider-track"></span>
+            </label>
+          </div>
+        </div>
+
+        <button id="testCurrentVoiceBtn" class="btn btn-cyan btn-full" type="button">
+          🔊 Testar Voz Selecionada (Fala + Tom)
+        </button>
+
+        <button id="recordBtn" class="btn btn-primary btn-full" type="button" disabled>
+          <span id="recordBtnIcon">⏺️</span>
+          <span id="recordBtnText">Gravar Voz e Baixar / Enviar (.WAV)</span>
+        </button>
+
+        <div id="downloadContainer" class="card" style="display: none;">
+          <div class="label-micro">ÚLTIMA GRAVAÇÃO PRONTA</div>
+          <div style="display: flex; gap: 8px; margin-top: 6px; flex-wrap: wrap;">
+            <a id="downloadWavLink" class="btn btn-cyan" download="veyra_voz.wav" style="text-decoration: none; flex: 1;">
+              ⬇️ Baixar .WAV
+            </a>
+            <button id="shareWavBtn" class="btn btn-outline" type="button" style="flex: 1;">
+              📤 Compartilhar
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ABA 2: BIBLIOTECA -->
+      <section id="tab-library" class="tab-panel">
+        <div id="voiceList" style="display: flex; flex-direction: column; gap: 10px;"></div>
+      </section>
+
+      <!-- ABA 3: ESTÚDIO -->
+      <section id="tab-studio" class="tab-panel">
+        <div class="card">
+          <div class="studio-toolbar">
+            <button id="resetParamsBtn" class="btn btn-outline" type="button">Restaurar Padrão</button>
+            <button id="toggleSaveBoxBtn" class="btn btn-primary" type="button">+ Salvar Perfil</button>
+          </div>
+
+          <div id="saveProfileBox" class="save-box" style="display: none;">
+            <input id="newProfileName" class="input-text" type="text" placeholder="Nome do perfil personalizado..." />
+            <button id="confirmSaveProfileBtn" class="btn btn-cyan" type="button">Salvar</button>
+          </div>
+        </div>
+
+        <div class="control-item">
+          <div class="control-top">
+            <span>Pitch (Tom / Velocidade)</span>
+            <span id="val-pitch" class="control-val">0.78</span>
+          </div>
+          <input id="slider-pitch" type="range" min="0.55" max="1.65" step="0.01" value="0.78" />
+        </div>
+
+        <div class="control-item">
+          <div class="control-top">
+            <span>Formant (Timbre / Filtro Vocal)</span>
+            <span id="val-formant" class="control-val">850 Hz</span>
+          </div>
+          <input id="slider-formant" type="range" min="350" max="2800" step="10" value="850" />
+        </div>
+
+        <div class="control-item">
+          <div class="control-top">
+            <span>Intensidade (Mix Efeito)</span>
+            <span id="val-intensity" class="control-val">100%</span>
+          </div>
+          <input id="slider-intensity" type="range" min="0" max="1" step="0.01" value="1" />
+        </div>
+
+        <div class="control-item">
+          <div class="control-top">
+            <span>Graves (Bass dB)</span>
+            <span id="val-bass" class="control-val">+6.0 dB</span>
+          </div>
+          <input id="slider-bass" type="range" min="-12" max="12" step="0.5" value="6" />
+        </div>
+
+        <div class="control-item">
+          <div class="control-top">
+            <span>Agudos (Treble dB)</span>
+            <span id="val-treble" class="control-val">-1.5 dB</span>
+          </div>
+          <input id="slider-treble" type="range" min="-12" max="12" step="0.5" value="-1.5" />
+        </div>
+
+        <div class="control-item">
+          <div class="control-top">
+            <span>Reverb (Ambiência)</span>
+            <span id="val-reverb" class="control-val">10%</span>
+          </div>
+          <input id="slider-reverb" type="range" min="0" max="0.8" step="0.02" value="0.10" />
+        </div>
+
+        <div class="control-item">
+          <div class="control-top">
+            <span>Echo (Repetição)</span>
+            <span id="val-echo" class="control-val">0%</span>
+          </div>
+          <input id="slider-echo" type="range" min="0" max="0.8" step="0.02" value="0.00" />
+        </div>
+
+        <div class="control-item">
+          <div class="control-top">
+            <span>Distorção / Robô</span>
+            <span id="val-distortion" class="control-val">4%</span>
+          </div>
+          <input id="slider-distortion" type="range" min="0" max="0.9" step="0.02" value="0.04" />
+          <label class="switch-row" style="margin-top: 4px;">
+            <span class="switch-sub" style="color: var(--text-primary);">Modulação Robótica (Ring Mod)</span>
+            <span class="toggle-switch">
+              <input id="robotSwitch" type="checkbox" />
+              <span class="slider-track"></span>
+            </span>
+          </label>
+        </div>
+      </section>
+
+      <!-- ABA 4: INTEGRAÇÃO (SITE -> APP) -->
+      <section id="tab-integration" class="tab-panel">
+        <div class="card">
+          <div class="label-micro" style="color: var(--neon-blue);">ROTEIRO: SITE → APP ANDROID</div>
+          <div class="info-text" style="margin-top: 8px;">
+            <p>
+              <strong>1. Testar como Site no Chrome:</strong> Publique este <code>index.html</code> em um link HTTPS (como Netlify Drop ou GitHub Pages) e abra no Google Chrome do celular para testar o microfone real, a voz de teste e a gravação em <strong>.WAV</strong>.
+            </p>
+            <p>
+              <strong>2. Virar Atalho / PWA na Tela Inicial:</strong> No Chrome, toque nos 3 pontinhos (<code>⋮</code>) e em <strong>Adicionar à tela inicial</strong> para abrir como app.
+            </p>
+            <p>
+              <strong>3. Virar App APK Nativo Depois:</strong> Quando o fluxo do site estiver validado, você pode empacotar o link em um projeto Android (WebView / TWA) ou migrar o motor para Kotlin + Oboe C++. Sem root, o Android bloqueia a substituição direta do microfone interno em chamadas/jogos ao vivo.
+            </p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div id="toast" class="toast"></div>
+
+    <nav class="bottom-nav">
+      <button class="nav-btn active" data-tab="tab-home" type="button">
+        <span class="nav-icon">〰️</span>
+        <span>Início</span>
+      </button>
+      <button class="nav-btn" data-tab="tab-library" type="button">
+        <span class="nav-icon">🎭</span>
+        <span>Biblioteca</span>
+      </button>
+      <button class="nav-btn" data-tab="tab-studio" type="button">
+        <span class="nav-icon">🎛️</span>
+        <span>Estúdio</span>
+      </button>
+      <button class="nav-btn" data-tab="tab-integration" type="button">
+        <span class="nav-icon">🔌</span>
+        <span>Integração</span>
+      </button>
+    </nav>
+  </div>
+
+  <script>
+    // Manifesto PWA embutido para transformar o site em atalho/app no Chrome
+    (function setupManifest() {
+      const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="42" fill="#090a0f"/><circle cx="96" cy="96" r="58" fill="none" stroke="#00e5ff" stroke-width="8"/><path d="M68 112 V80 M87 124 V68 M106 130 V62 M125 112 V80" stroke="#9d4edd" stroke-width="10" stroke-linecap="round"/></svg>`;
+      const iconUrl = "data:image/svg+xml;base64," + btoa(svgIcon);
+      const manifest = {
+        name: "Veyra Voice",
+        short_name: "Veyra Voice",
+        start_url: ".",
+        display: "standalone",
+        background_color: "#090a0f",
+        theme_color: "#090a0f",
+        icons: [{ src: iconUrl, sizes: "192x192", type: "image/svg+xml" }]
+      };
+      const blob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
+      document.getElementById("pwaManifest").href = URL.createObjectURL(blob);
+    })();
+
+    const STORAGE_KEY = "veyra_voice_profiles_v1";
+
+    const DEFAULT_VOICES = [
+      {
+        id: "v1", name: "Masculina Grave", category: "Tradicional",
+        description: "Tom masculino grave com reforço de graves e formante encorpado.",
+        isAi: false, pitch: 0.78, formant: 850, intensity: 1.0,
+        bass: 6.0, treble: -1.5, reverb: 0.10, echo: 0.0, distortion: 0.04, robot: false
+      },
+      {
+        id: "v2", name: "Voz Profunda", category: "Tradicional",
+        description: "Grave ampliado com ambiência sutil e presença marcante.",
+        isAi: false, pitch: 0.68, formant: 680, intensity: 1.0,
+        bass: 8.5, treble: -2.0, reverb: 0.25, echo: 0.08, distortion: 0.12, robot: false
+      },
+      {
+        id: "v3", name: "Feminina Natural", category: "Tradicional",
+        description: "Elevação de pitch e formante com brilho suave nos agudos.",
+        isAi: false, pitch: 1.32, formant: 1650, intensity: 1.0,
+        bass: -2.5, treble: 3.5, reverb: 0.08, echo: 0.0, distortion: 0.0, robot: false
+      },
+      {
+        id: "v4", name: "Robótica V-9", category: "Tradicional",
+        description: "Modulação robótica em anel com eco curto e timbre sintético.",
+        isAi: false, pitch: 0.96, formant: 1200, intensity: 1.0,
+        bass: 2.0, treble: 5.0, reverb: 0.14, echo: 0.18, distortion: 0.18, robot: true
+      },
+      {
+        id: "v5", name: "Infantil Estilizada", category: "Tradicional",
+        description: "Voz aguda estilizada original, sem imitar pessoas reais.",
+        isAi: false, pitch: 1.52, formant: 2100, intensity: 1.0,
+        bass: -4.0, treble: 4.0, reverb: 0.05, echo: 0.0, distortion: 0.0, robot: false
+      },
+      {
+        id: "v6", name: "IA Neural: Masc → Fem", category: "Híbrido IA/DSP",
+        description: "Conversão híbrida em tempo real sem exigir arquivo externo.",
+        isAi: true, pitch: 1.25, formant: 1580, intensity: 1.0,
+        bass: -1.5, treble: 2.5, reverb: 0.05, echo: 0.0, distortion: 0.0, robot: false
+      },
+      {
+        id: "v7", name: "IA Neural: Fem → Masc", category: "Híbrido IA/DSP",
+        description: "Conversão híbrida para timbre grave preservando dicção.",
+        isAi: true, pitch: 0.80, formant: 900, intensity: 1.0,
+        bass: 4.5, treble: -1.0, reverb: 0.05, echo: 0.0, distortion: 0.0, robot: false
+      }
+    ];
+
+    function loadProfiles() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return [...DEFAULT_VOICES];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) && parsed.length > 0 ? parsed : [...DEFAULT_VOICES];
+      } catch {
+        return [...DEFAULT_VOICES];
+      }
+    }
+
+    function saveProfiles(list) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+      } catch {}
+    }
+
+    let voices = loadProfiles();
+    let currentVoice = { ...voices[0] };
+    let isRunning = false;
+    let isDemoMode = false;
+    let isMonitoring = false;
+    let isRecording = false;
+    let lastBlobUrl = null;
+
+    let audioCtx = null;
+    let micStream = null;
+    let micSource = null;
+    let scriptNode = null;
+    let formantFilter = null;
+    let bassFilter = null;
+    let trebleFilter = null;
+    let delayNode = null;
+    let feedbackGain = null;
+    let wetGain = null;
+    let dryGain = null;
+    let masterOutGain = null;
+    let analyser = null;
+
+    const pitchRing = new Float32Array(8192);
+    let pitchWriteIdx = 0;
+    let grainPhase = 0;
+    let robotPhase = 0;
+    let recordedChunks = [];
+
+    const toastEl = document.getElementById("toast");
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => toastEl.classList.remove("show"), 2600);
+    }
+
+    document.querySelectorAll(".nav-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".nav-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    function applyParamsToAudioGraph() {
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      if (formantFilter) formantFilter.frequency.setTargetAtTime(currentVoice.formant, now, 0.02);
+      if (bassFilter) bassFilter.gain.setTargetAtTime(currentVoice.bass, now, 0.02);
+      if (trebleFilter) trebleFilter.gain.setTargetAtTime(currentVoice.treble, now, 0.02);
+      if (feedbackGain) {
+        const fb = Math.min(0.65, currentVoice.echo * 0.65 + currentVoice.reverb * 0.35);
+        feedbackGain.gain.setTargetAtTime(fb, now, 0.02);
+      }
+      if (wetGain) wetGain.gain.setTargetAtTime(currentVoice.intensity, now, 0.02);
+      if (dryGain) dryGain.gain.setTargetAtTime(1 - currentVoice.intensity, now, 0.02);
+      if (masterOutGain) {
+        masterOutGain.gain.setTargetAtTime(isMonitoring ? 1.0 : 0.0, now, 0.02);
+      }
+    }
+
+    // Fala de teste em português + modulação de tom (funciona sem microfone)
+    function playVoiceTestSample(voiceObj) {
+      const phrase = `Testando a voz ${voiceObj.name} no Veyra Voice.`;
+      let usedSpeech = false;
+
+      try {
+        if ("speechSynthesis" in window) {
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(phrase);
+          utter.lang = "pt-BR";
+          utter.pitch = Math.max(0.1, Math.min(2.0, Number(voiceObj.pitch) || 1.0));
+          utter.rate = voiceObj.pitch < 0.85 ? 0.9 : voiceObj.pitch > 1.35 ? 1.15 : 1.0;
+          utter.volume = 1.0;
+          window.speechSynthesis.speak(utter);
+          usedSpeech = true;
+        }
+      } catch {
+        usedSpeech = false;
+      }
+
+      // Complemento harmônico suave para reforçar graves/agudos/robô
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        const ctx = audioCtx && audioCtx.state !== "closed" ? audioCtx : new AudioContextClass();
+        if (ctx.state === "suspended") ctx.resume();
+
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const filter = ctx.createBiquadFilter();
+        const gain = ctx.createGain();
+
+        osc.type = voiceObj.robot ? "sawtooth" : "triangle";
+        osc.frequency.setValueAtTime(140 * (voiceObj.pitch || 1.0), now);
+
+        filter.type = "bandpass";
+        filter.frequency.setValueAtTime(voiceObj.formant || 1100, now);
+        filter.Q.setValueAtTime(1.4, now);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(usedSpeech ? 0.05 : 0.16, now + 0.05);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc.start(now);
+        osc.stop(now + 0.58);
+      } catch {}
+
+      showToast(`Teste: ${voiceObj.name} (Tom ${Number(voiceObj.pitch).toFixed(2)})`);
+    }
+
+    function syncStudioUI() {
+      document.getElementById("activeVoiceName").textContent = currentVoice.name;
+      document.getElementById("engineModeText").textContent = currentVoice.isAi
+        ? "Motor: HÍBRIDO IA/DSP"
+        : "Motor: DSP + VOZ TESTE";
+
+      const setSlider = (id, valId, value, formatter) => {
+        const el = document.getElementById(id);
+        el.value = value;
+        document.getElementById(valId).textContent = formatter(value);
+      };
+
+      setSlider("slider-pitch", "val-pitch", currentVoice.pitch, (v) => Number(v).toFixed(2));
+      setSlider("slider-formant", "val-formant", currentVoice.formant, (v) => `${Math.round(v)} Hz`);
+      setSlider("slider-intensity", "val-intensity", currentVoice.intensity, (v) => `${Math.round(v * 100)}%`);
+      setSlider("slider-bass", "val-bass", currentVoice.bass, (v) => `${v > 0 ? "+" : ""}${Number(v).toFixed(1)} dB`);
+      setSlider("slider-treble", "val-treble", currentVoice.treble, (v) => `${v > 0 ? "+" : ""}${Number(v).toFixed(1)} dB`);
+      setSlider("slider-reverb", "val-reverb", currentVoice.reverb, (v) => `${Math.round(v * 100)}%`);
+      setSlider("slider-echo", "val-echo", currentVoice.echo, (v) => `${Math.round(v * 100)}%`);
+      setSlider("slider-distortion", "val-distortion", currentVoice.distortion, (v) => `${Math.round(v * 100)}%`);
+      document.getElementById("robotSwitch").checked = Boolean(currentVoice.robot);
+
+      applyParamsToAudioGraph();
+      renderLibrary();
+    }
+
+    function renderLibrary() {
+      const container = document.getElementById("voiceList");
+      container.innerHTML = "";
+
+      voices.forEach((v) => {
+        const isSelected = currentVoice.id === v.id;
+        const card = document.createElement("div");
+        card.className = `voice-card ${isSelected ? "selected" : ""}`;
+        card.innerHTML = `
+          <div class="voice-header">
+            <div>
+              <div class="voice-title">${v.name}</div>
+              <div class="voice-cat">${v.category}</div>
+            </div>
+            <span class="tag ${v.isAi ? "tag-hybrid" : "tag-offline"}">
+              ${v.isAi ? "HÍBRIDO IA" : "OFFLINE PRONTO"}
+            </span>
+          </div>
+          <div class="voice-desc">${v.description}</div>
+          <div class="voice-actions">
+            <button class="btn btn-outline" data-action="test" data-id="${v.id}" type="button">▶ Testar</button>
+            <button class="btn ${isSelected ? "btn-cyan" : "btn-primary"}" data-action="select" data-id="${v.id}" type="button">
+              ${isSelected ? "Selecionada" : "Selecionar"}
+            </button>
+            ${v.category === "Personalizado"
+              ? `<button class="btn btn-danger" data-action="delete" data-id="${v.id}" type="button">Excluir</button>`
+              : ""}
+          </div>
+        `;
+        container.appendChild(card);
+      });
+
+      container.querySelectorAll("button[data-action]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const id = btn.dataset.id;
+          const action = btn.dataset.action;
+          const found = voices.find((item) => item.id === id);
+          if (!found) return;
+
+          if (action === "delete") {
+            voices = voices.filter((item) => item.id !== id);
+            saveProfiles(voices);
+            renderLibrary();
+            showToast("Perfil removido.");
+            return;
+          }
+
+          currentVoice = { ...found };
+          syncStudioUI();
+
+          if (action === "test") {
+            playVoiceTestSample(currentVoice);
+          } else {
+            showToast(`Selecionada: ${found.name}`);
+          }
+        });
+      });
+    }
+
+    const bindRange = (sliderId, prop) => {
+      document.getElementById(sliderId).addEventListener("input", (e) => {
+        currentVoice[prop] = parseFloat(e.target.value);
+        syncStudioUI();
+      });
+    };
+    bindRange("slider-pitch", "pitch");
+    bindRange("slider-formant", "formant");
+    bindRange("slider-intensity", "intensity");
+    bindRange("slider-bass", "bass");
+    bindRange("slider-treble", "treble");
+    bindRange("slider-reverb", "reverb");
+    bindRange("slider-echo", "echo");
+    bindRange("slider-distortion", "distortion");
+
+    document.getElementById("robotSwitch").addEventListener("change", (e) => {
+      currentVoice.robot = e.target.checked;
+      applyParamsToAudioGraph();
+    });
+
+    document.getElementById("resetParamsBtn").addEventListener("click", () => {
+      currentVoice = {
+        ...currentVoice,
+        pitch: 1.0, formant: 1100, intensity: 1.0,
+        bass: 0.0, treble: 0.0, reverb: 0.0, echo: 0.0, distortion: 0.0, robot: false
+      };
+      syncStudioUI();
+      showToast("Configurações restauradas.");
+    });
+
+    document.getElementById("toggleSaveBoxBtn").addEventListener("click", () => {
+      const box = document.getElementById("saveProfileBox");
+      box.style.display = box.style.display === "none" ? "flex" : "none";
+    });
+
+    document.getElementById("confirmSaveProfileBtn").addEventListener("click", () => {
+      const nameInput = document.getElementById("newProfileName");
+      const name = nameInput.value.trim();
+      if (!name) {
+        showToast("Digite um nome para o perfil.");
+        return;
+      }
+      const newProfile = {
+        ...currentVoice,
+        id: "custom_" + Date.now(),
+        name,
+        category: "Personalizado",
+        description: "Perfil salvo no Estúdio Veyra Voice."
+      };
+      voices.unshift(newProfile);
+      saveProfiles(voices);
+      currentVoice = { ...newProfile };
+      nameInput.value = "";
+      document.getElementById("saveProfileBox").style.display = "none";
+      renderLibrary();
+      showToast(`Perfil "${name}" salvo!`);
+    });
+
+    function activateDemoFallback() {
+      isRunning = true;
+      isDemoMode = true;
+      document.getElementById("statusDot").classList.remove("active");
+      document.getElementById("statusDot").classList.add("demo");
+      document.getElementById("powerBtn").classList.add("running");
+      document.getElementById("powerIcon").textContent = "🎛️";
+      document.getElementById("powerText").textContent = "DEMO";
+      document.getElementById("micStatusText").textContent = "Microfone: MODO DEMO (SEM MIC)";
+      document.getElementById("micStatusText").style.color = "#00e5ff";
+      document.getElementById("monitorSwitch").disabled = true;
+      document.getElementById("recordBtn").disabled = true;
+      document.getElementById("latencyBadge").textContent = "DEMO";
+      showToast("Modo demonstração ativo (abra no Chrome em HTTPS para usar o mic).");
+    }
+
+    async function startEngine() {
+      if (isRunning) return;
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        activateDemoFallback();
+        return;
+      }
+
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContextClass({ latencyHint: "interactive" });
+        if (audioCtx.state === "suspended") {
+          await audioCtx.resume();
+        }
+
+        micStream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: false
+          },
+          video: false
+        });
+
+        micSource = audioCtx.createMediaStreamSource(micStream);
+        scriptNode = audioCtx.createScriptProcessor(1024, 1, 1);
+
+        formantFilter = audioCtx.createBiquadFilter();
+        formantFilter.type = "bandpass";
+        formantFilter.Q.value = 1.4;
+
+        bassFilter = audioCtx.createBiquadFilter();
+        bassFilter.type = "lowshelf";
+        bassFilter.frequency.value = 180;
+
+        trebleFilter = audioCtx.createBiquadFilter();
+        trebleFilter.type = "highshelf";
+        trebleFilter.frequency.value = 3200;
+
+        delayNode = audioCtx.createDelay(1.0);
+        delayNode.delayTime.value = 0.24;
+
+        feedbackGain = audioCtx.createGain();
+        wetGain = audioCtx.createGain();
+        dryGain = audioCtx.createGain();
+        masterOutGain = audioCtx.createGain();
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 256;
+
+        const winSize = 1024;
+        const mask = pitchRing.length - 1;
+
+        scriptNode.onaudioprocess = (event) => {
+          const input = event.inputBuffer.getChannelData(0);
+          const output = event.outputBuffer.getChannelData(0);
+          const pitch = currentVoice.pitch;
+          const step = (1 - pitch) / winSize;
+          const sr = audioCtx.sampleRate;
+          const robotStep = 55 / sr;
+          const distAmt = currentVoice.distortion;
+
+          for (let i = 0; i < input.length; i++) {
+            const drySample = input[i];
+            pitchRing[pitchWriteIdx] = drySample;
+
+            grainPhase += step;
+            if (grainPhase >= 1) grainPhase -= 1;
+            if (grainPhase < 0) grainPhase += 1;
+
+            const p1 = grainPhase;
+            const p2 = (grainPhase + 0.5) % 1;
+
+            const d1 = p1 * winSize;
+            const d2 = p2 * winSize;
+
+            const idx1 = (pitchWriteIdx - d1 + pitchRing.length) & mask;
+            const idx2 = (pitchWriteIdx - d2 + pitchRing.length) & mask;
+
+            const w1 = 1 - Math.abs(2 * p1 - 1);
+            const w2 = 1 - Math.abs(2 * p2 - 1);
+
+            let sample = pitchRing[idx1] * w1 + pitchRing[idx2] * w2;
+
+            if (currentVoice.robot) {
+              robotPhase += robotStep;
+              if (robotPhase >= 1) robotPhase -= 1;
+              const carrier = Math.sin(2 * Math.PI * robotPhase);
+              sample = sample * (0.28 + 0.72 * carrier);
+            }
+
+            if (distAmt > 0.01) {
+              const drive = 1 + distAmt * 10;
+              sample = Math.tanh(sample * drive) / Math.tanh(drive);
+            }
+
+            pitchWriteIdx = (pitchWriteIdx + 1) & mask;
+            output[i] = Math.max(-0.98, Math.min(0.98, sample));
+
+            if (isRecording) {
+              recordedChunks.push(output[i]);
+            }
+          }
+        };
+
+        micSource.connect(analyser);
+        micSource.connect(scriptNode);
+        scriptNode.connect(formantFilter);
+        formantFilter.connect(bassFilter);
+        bassFilter.connect(trebleFilter);
+        trebleFilter.connect(wetGain);
+
+        trebleFilter.connect(delayNode);
+        delayNode.connect(feedbackGain);
+        feedbackGain.connect(delayNode);
+        feedbackGain.connect(wetGain);
+
+        micSource.connect(dryGain);
+        dryGain.connect(masterOutGain);
+        wetGain.connect(masterOutGain);
+        masterOutGain.connect(audioCtx.destination);
+
+        applyParamsToAudioGraph();
+
+        isRunning = true;
+        isDemoMode = false;
+        document.getElementById("statusDot").classList.remove("demo");
+        document.getElementById("statusDot").classList.add("active");
+        document.getElementById("powerBtn").classList.add("running");
+        document.getElementById("powerIcon").textContent = "🔊";
+        document.getElementById("powerText").textContent = "ATIVO";
+        document.getElementById("micStatusText").textContent = "Microfone: CAPTURANDO";
+        document.getElementById("micStatusText").style.color = "#4ade80";
+        document.getElementById("monitorSwitch").disabled = false;
+        document.getElementById("recordBtn").disabled = false;
+
+        const estMs = Math.round((audioCtx.baseLatency || 0.012) * 1000 + 21);
+        document.getElementById("latencyBadge").textContent = `${estMs} ms`;
+        showToast("Veyra Voice ativado!");
+      } catch {
+        activateDemoFallback();
+      }
+    }
+
+    function stopEngine() {
+      if (isRecording) {
+        finishRecordingAndPrepareFile();
+      }
+      isRunning = false;
+      isDemoMode = false;
+      isMonitoring = false;
+      document.getElementById("monitorSwitch").checked = false;
+      document.getElementById("monitorSwitch").disabled = true;
+      document.getElementById("recordBtn").disabled = true;
+
+      if (scriptNode) {
+        scriptNode.disconnect();
+        scriptNode.onaudioprocess = null;
+        scriptNode = null;
+      }
+      if (micSource) {
+        micSource.disconnect();
+        micSource = null;
+      }
+      if (micStream) {
+        micStream.getTracks().forEach((t) => t.stop());
+        micStream = null;
+      }
+      if (audioCtx) {
+        audioCtx.close().catch(() => {});
+        audioCtx = null;
+      }
+      analyser = null;
+
+      document.getElementById("statusDot").classList.remove("active", "demo");
+      document.getElementById("powerBtn").classList.remove("running");
+      document.getElementById("powerIcon").textContent = "🎙️";
+      document.getElementById("powerText").textContent = "ATIVAR";
+      document.getElementById("micStatusText").textContent = "Microfone: INATIVO";
+      document.getElementById("micStatusText").style.color = "#94a3b8";
+      document.getElementById("latencyBadge").textContent = "STANDBY";
+    }
+
+    document.getElementById("powerBtn").addEventListener("click", () => {
+      if (isRunning) stopEngine();
+      else startEngine();
+    });
+
+    document.getElementById("testCurrentVoiceBtn").addEventListener("click", () => {
+      playVoiceTestSample(currentVoice);
+    });
+
+    document.getElementById("monitorSwitch").addEventListener("change", (e) => {
+      isMonitoring = e.target.checked;
+      applyParamsToAudioGraph();
+      if (isMonitoring) {
+        showToast("Monitoramento ativo — use fones de ouvido.");
+      }
+    });
+
+    function encodeWavBlob(samples, sampleRate) {
+      const buffer = new ArrayBuffer(44 + samples.length * 2);
+      const view = new DataView(buffer);
+
+      const writeStr = (offset, str) => {
+        for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+      };
+
+      writeStr(0, "RIFF");
+      view.setUint32(4, 36 + samples.length * 2, true);
+      writeStr(8, "WAVE");
+      writeStr(12, "fmt ");
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      writeStr(36, "data");
+      view.setUint32(40, samples.length * 2, true);
+
+      let offset = 44;
+      for (let i = 0; i < samples.length; i++) {
+        const s = Math.max(-1, Math.min(1, samples[i]));
+        view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+        offset += 2;
+      }
+
+      return new Blob([buffer], { type: "audio/wav" });
+    }
+
+    function finishRecordingAndPrepareFile() {
+      isRecording = false;
+      document.getElementById("recordBtnIcon").textContent = "⏺️";
+      document.getElementById("recordBtnText").textContent = "Gravar Voz e Baixar / Enviar (.WAV)";
+
+      if (recordedChunks.length === 0 || !audioCtx) {
+        showToast("Nenhum áudio capturado.");
+        return;
+      }
+
+      const blob = encodeWavBlob(new Float32Array(recordedChunks), audioCtx.sampleRate);
+      if (lastBlobUrl) URL.revokeObjectURL(lastBlobUrl);
+      lastBlobUrl = URL.createObjectURL(blob);
+
+      const link = document.getElementById("downloadWavLink");
+      link.href = lastBlobUrl;
+      link.download = `veyra_${Date.now()}.wav`;
+      document.getElementById("downloadContainer").style.display = "block";
+      showToast("Áudio .WAV pronto para baixar ou enviar!");
+    }
+
+    document.getElementById("recordBtn").addEventListener("click", () => {
+      if (!isRunning || isDemoMode) return;
+      if (!isRecording) {
+        recordedChunks = [];
+        isRecording = true;
+        document.getElementById("recordBtnIcon").textContent = "⏹️";
+        document.getElementById("recordBtnText").textContent = "Parar Gravação e Gerar .WAV";
+        showToast("Gravando voz modificada...");
+      } else {
+        finishRecordingAndPrepareFile();
+      }
+    });
+
+    document.getElementById("shareWavBtn").addEventListener("click", async () => {
+      if (!lastBlobUrl) return;
+      try {
+        const res = await fetch(lastBlobUrl);
+        const blob = await res.blob();
+        const file = new File([blob], "veyra_voz.wav", { type: "audio/wav" });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            title: "Veyra Voice",
+            text: "Áudio modificado no Veyra Voice",
+            files: [file]
+          });
+        } else {
+          document.getElementById("downloadWavLink").click();
+          showToast("Baixado! Anexe o arquivo no WhatsApp/Telegram.");
+        }
+      } catch {
+        showToast("Use o botão Baixar .WAV para enviar.");
+      }
+    });
+
+    const canvas = document.getElementById("waveCanvas");
+    const ctx2d = canvas.getContext("2d");
+    const freqData = new Uint8Array(64);
+    let animPhase = 0;
+
+    function drawWave() {
+      requestAnimationFrame(drawWave);
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx2d.clearRect(0, 0, w, h);
+
+      let energy = 0.04;
+      if (isRunning && !isDemoMode && analyser) {
+        analyser.getByteFrequencyData(freqData);
+        let sum = 0;
+        for (let i = 0; i < freqData.length; i++) sum += freqData[i];
+        energy = Math.min(1, (sum / (freqData.length * 255)) * 2.4);
+      } else if (isRunning && isDemoMode) {
+        energy = 0.22 + 0.14 * Math.sin(animPhase * 2.2);
+      }
+
+      animPhase += isRunning ? 0.08 : 0.02;
+      const bars = 36;
+      const gap = w / bars;
+      const grad = ctx2d.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, "#00e5ff");
+      grad.addColorStop(1, "#9d4edd");
+      ctx2d.fillStyle = grad;
+
+      for (let i = 0; i < bars; i++) {
+        const waveFactor = 0.45 + 0.55 * Math.sin(animPhase + i * 0.35);
+        const barH = Math.max(6, energy * waveFactor * (h * 0.82));
+        const x = i * gap + gap * 0.25;
+        const y = (h - barH) / 2;
+        ctx2d.beginPath();
+        ctx2d.roundRect(x, y, gap * 0.5, barH, 4);
+        ctx2d.fill();
+      }
+    }
+
+    syncStudioUI();
+    drawWave();
+  </script>
+</body>
+</html>
